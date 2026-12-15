@@ -115,13 +115,10 @@ footer{margin-top:72px;border-top:1px solid #ffffff1a;padding:32px 0;color:var(-
   <h1>ENTER THE WORLD OF GAMING</h1>
   <p class="sub">Your Game. Your Zone. Your Experience.</p>
   <p>Experience the ultimate PlayStation gaming atmosphere at VT GAMEZONE. Choose your platform, challenge your friends, and call or WhatsApp us to book your session.</p>
-  <div class="row" style="margin-top:24px"><a class="btn" href="#book">HOW TO BOOK</a><a class="btn o" href="#stations">EXPLORE STATIONS</a></div>
+  <div class="row" style="margin-top:24px"><a class="btn" href="#book">HOW TO BOOK</a><a class="btn o" href="#slots">SEE AVAILABLE SLOTS</a></div>
  </section>
  <div class="grid g3" id="prices"></div>
  <div class="card gl" style="margin-top:14px;border:1px solid var(--neon)"><h3 style="margin:0" class="ok">PS5 OFFER</h3><p style="margin:6px 0 0">1 player: ₹120 per hour &nbsp;|&nbsp; 2 players: ₹100 each per hour (₹200 total)</p></div>
- <h2 id="stations">🕹️ CHOOSE YOUR CONSOLE. OWN THE SCREEN.</h2>
- <p class="muted" style="margin:-8px 0 16px">PS2, PS4 or PS5. Pick your console and lock in your slot.</p>
- <div id="st"></div>
  <h2 id="book">Book your slot</h2>
  <div class="card"><p style="margin:0 0 12px">Call or WhatsApp us and we will book your slot. GTA 6 on PS5 is ₹180 per hour.</p><div class="row"><a class="btn" href="tel:+917904764553">Call to book</a><a class="btn o" href="https://wa.me/917904764553" target="_blank" rel="noopener">WhatsApp</a></div></div>
  <h2 id="slots">Available slots</h2>
@@ -154,7 +151,7 @@ const $=id=>document.getElementById(id);
 const rateOf=()=>s.game==="Grand Theft Auto VI"?GTA6.rate:(s.plat==="PS5"&&s.players===2?200:PRICE[s.plat]*s.players);
 const fmt=m=>{const h=Math.floor(m/60),mm=String(m%60).padStart(2,"0");return ((h+11)%12+1)+":"+mm+" "+(h<12?"AM":"PM")};
 function rp(){$("prices").innerHTML=Object.entries(PRICE).map(([p,v])=>`<div class="card gl"><h3 style="margin:0">🕹️ PLAYSTATION ${p.slice(2)}</h3><div class="price">₹${v}<small> / hour</small></div><a class="btn" style="margin-top:14px" href="tel:+917904764553">Call to book</a></div>`).join("")}rp();
-function renderStations(){$("st").innerHTML=["PS2","PS4","PS5"].map(g=>`<div class="pgrp"><h3 class="pgh">🕹️ PLAYSTATION ${g.slice(2)} <span class="muted">₹${PRICE[g]}/hr</span></h3><div class="grid g5">${ST.filter(x=>x[1]===g).map(([i,p])=>`<div class="card"><div class="d" style="font-weight:700">Station 0${i}</div>${maint[i]?`<div class="warn" style="margin-top:8px">Under maintenance</div>`:`<div class="ok" style="margin-top:8px">Open for booking</div>`}</div>`).join("")}</div></div>`).join("")}
+function renderStations(){const el=$("st");if(!el)return;el.innerHTML=["PS2","PS4","PS5"].map(g=>`<div class="pgrp"><h3 class="pgh">🕹️ PLAYSTATION ${g.slice(2)} <span class="muted">₹${PRICE[g]}/hr</span></h3><div class="grid g5">${ST.filter(x=>x[1]===g).map(([i,p])=>`<div class="card"><div class="d" style="font-weight:700">Station 0${i}</div>${maint[i]?`<div class="warn" style="margin-top:8px">Under maintenance</div>`:`<div class="ok" style="margin-top:8px">Open for booking</div>`}</div>`).join("")}</div></div>`).join("")}
 renderStations();
 function pick(p){const st=(ST.find(x=>x[1]===p&&!maint[x[0]])||[0])[0];s={...s,plat:p,players:1,game:p+" session",st,date:s.date||today,start:null,done:null,msg:""};draw()}
 function pickGta(){pick("PS5");s.game="Grand Theft Auto VI";draw()}
@@ -259,8 +256,9 @@ function rpub(){const el=$("pub");if(!el)return;const call='<a class="btn" href=
  if(pubState==="err"){el.innerHTML='<div class="card"><p style="margin:0 0 12px">Live slot availability could not be loaded right now. Please call or WhatsApp us to check a slot.</p><div class="row">'+call+'</div></div>';return}
  const nm=nowMin();
  const top=`<div class="card"><div class="row" style="align-items:center"><input type="date" aria-label="Date" min="${today}" value="${pD}" style="width:auto;margin:0" onchange="pD=this.value<today?today:(this.value||today);rpub()">${[[60,"1 hour"],[120,"2 hours"],[180,"3 hours"]].map(([m,l])=>`<button class="chip ${pL===m?"on":""}" onclick="pL=${m};rpub()">${l}</button>`).join("")}</div><p class="muted" style="margin:10px 0 0;font-size:.9rem">Green slots are free. Tap a slot to call and book it. Red times are already booked. Open 9:00 AM to 11:00 PM.</p></div>`;
- el.innerHTML=top+'<div style="margin-top:18px">'+["PS2","PS4","PS5"].map(g=>`<div class="pgrp"><h3 class="pgh">🕹️ PlayStation ${g.slice(2)} <span class="muted">₹${PRICE[g]}/hr</span></h3><div class="grid g3">`+ST.filter(x=>x[1]===g).map(([i,p])=>{
-  if(maint[i])return `<div class="card"><h3 style="margin:0">Station 0${i}</h3><p class="warn" style="margin:8px 0 0">Under maintenance</p></div>`;
+ const mt=ST.filter(x=>maint[x[0]]),mb=mt.length?`<div class="note" style="margin:14px 0 0;border-color:#facc15;color:#facc15">🔧 ${mt.map(([i,p])=>`Station 0${i} (${p})`).join(", ")} ${mt.length>1?"are":"is"} under maintenance right now and can't be booked.</div>`:"";
+ el.innerHTML=top+mb+'<div style="margin-top:18px">'+["PS2","PS4","PS5"].map(g=>`<div class="pgrp"><h3 class="pgh">🕹️ PlayStation ${g.slice(2)} <span class="muted">₹${PRICE[g]}/hr</span></h3><div class="grid g3">`+ST.filter(x=>x[1]===g).map(([i,p])=>{
+  if(maint[i])return `<div class="card" style="border:1px solid #facc15"><h3 style="margin:0">Station 0${i}</h3><p class="warn" style="margin:8px 0 0;font-weight:700">🔧 Under maintenance</p><p class="muted" style="margin:4px 0 0;font-size:.85rem">Not available for booking right now.</p></div>`;
   const rows=[];freeGaps(i,pD).forEach(g=>{for(let t=Math.ceil(g[0]/5)*5;t+pL<=g[1];t+=pL)rows.push({s:t,e:t+pL,f:1})});
   const nf=rows.length;busyList(i,pD).forEach(x=>{if(!(pD===today&&x.e<=nm))rows.push({s:x.s,e:x.e,f:0})});rows.sort((a,b)=>a.s-b.s);
   return `<div class="card"><h3 style="margin:0">Station 0${i}</h3><p class="${nf?"ok":"muted"}" style="margin:4px 0 10px">${nf?nf+" free slot"+(nf>1?"s":""):"No free slots"}</p><div style="display:grid;gap:8px">${rows.map(r=>r.f?`<a class="chip g" style="text-decoration:none;text-align:left" href="tel:+917904764553">${fmt(r.s)} – ${fmt(r.e)}<br><b>Call to book</b></a>`:`<span class="chip r" style="cursor:default">${fmt(r.s)} – ${fmt(r.e)}<br><b>Booked</b></span>`).join("")||`<p class="muted" style="margin:0">No time left on this day.</p>`}</div></div>`}).join("")+'</div></div>').join("")+'</div>'}
