@@ -449,35 +449,37 @@ if(SB_URL&&SB_KEY&&window.supabase){
 // Saves prices, station status and website content so they survive a refresh and show for every visitor.
 (()=>{
 const KEY="vtgz_settings",PS=["PS2","PS4","PS5"],db=window.__sbdb||null;
-const toast=m=>{const d=document.createElement("div");d.textContent=m;d.setAttribute("role","alert");d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#b00020;color:#fff;padding:12px;border-radius:8px;text-align:center";document.body.appendChild(d);setTimeout(()=>d.remove(),6000)};
+const msg=(m,ok)=>{const d=document.createElement("div");d.textContent=m;d.setAttribute("role",ok?"status":"alert");d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;color:#fff;padding:12px;border-radius:8px;text-align:center;background:"+(ok?"#15803d":"#b00020");document.body.appendChild(d);setTimeout(()=>d.remove(),ok?2500:9000)};
 const snap=()=>({price:{...PRICE},gta:{on:!!GTA6.on,rate:GTA6.rate},maint:Object.fromEntries(Object.entries(maint).filter(e=>e[1])),of:OF.map(o=>!!o.on)});
-let last=snap();
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}};
+let last=snap(),quiet=false,timer=null;
 // keep the admin panel where it was scrolled when it redraws
 const _ra=ra;
 ra=function(){const sb=AP.querySelector(".sb"),a=AP.scrollTop,b=sb?sb.scrollTop:0;_ra();AP.scrollTop=a;const n=AP.querySelector(".sb");if(n)n.scrollTop=b};
-const apply=d=>{
+const apply=d=>{quiet=true;try{
  if(d.price)PS.forEach(p=>{const v=+d.price[p];if(v>0)PRICE[p]=v});
  if(d.gta){GTA6.on=!!d.gta.on;if(+d.gta.rate>0)GTA6.rate=+d.gta.rate}
  if(d.maint){Object.keys(maint).forEach(k=>delete maint[k]);Object.keys(d.maint).forEach(k=>{if(d.maint[k])maint[k]=true})}
  if(Array.isArray(d.of))d.of.forEach((v,i)=>{if(OF[i])OF[i].on=!!v});
- rp();renderStations();rg();ro();ra();draw()};
+ rp();renderStations();rg();ro();ra();draw()}finally{quiet=false}};
+async function commit(){
+ if(PS.some(p=>!(PRICE[p]>0))||!(GTA6.rate>0)){apply(last);msg("Enter a price above 0.");return}
+ const d=snap();if(JSON.stringify(d)===JSON.stringify(last))return;
+ const local=store.set(d);last=d;
+ if(!db){msg(local?"Saved on this device.":"Could not save: this browser blocks storage.",local);return}
+ const r=await db.from("settings").upsert({id:1,data:d,updated_at:new Date().toISOString()});
+ if(r.error)msg("Saved on this device only. Database error: "+r.error.message);
+ else msg("Saved \u2713",true)}
+const schedule=()=>{if(quiet||!adm||tab!=="st")return;clearTimeout(timer);timer=setTimeout(commit,150)};
+// save the moment a price, station or content setting is redrawn
+["renderStations","rp","rg","ro"].forEach(n=>{const f=window[n];window[n]=function(){const r=f.apply(this,arguments);schedule();return r}});
+document.addEventListener("change",schedule);document.addEventListener("click",schedule);
 async function loadS(){
  let d=null;
- if(db){const r=await db.from("settings").select("data").eq("id",1).maybeSingle();if(r.error)return;d=r.data&&r.data.data}
- else{try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+ if(db){const r=await db.from("settings").select("data").eq("id",1).maybeSingle();if(!r.error&&r.data)d=r.data.data}
+ if(!d)d=store.get();
  if(d&&JSON.stringify(d)!==JSON.stringify(snap()))apply(d);
  last=snap()}
-async function save(){
- const d=snap();
- if(db){const r=await db.from("settings").upsert({id:1,data:d,updated_at:new Date().toISOString()});
-  if(r.error){toast("Setting NOT saved. Please try again, and check the settings table in Supabase.");apply(last);return}}
- else{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
- last=d}
-const after=()=>setTimeout(async()=>{
- if(!adm||tab!=="st")return;
- if(PS.some(p=>!(PRICE[p]>0))||!(GTA6.rate>0)){apply(last);toast("Enter a price above 0.");return}
- if(JSON.stringify(snap())!==JSON.stringify(last))await save()},0);
-document.addEventListener("change",after);document.addEventListener("click",after);
 loadS();setInterval(()=>{if(!adm)loadS()},60000);
 })();
 </script>
